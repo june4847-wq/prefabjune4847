@@ -433,8 +433,8 @@ def make_safety_map(n_rows, n_mod, mod_w, mod_l, corridor_w, phase, floor_no):
         paper_bgcolor="#0e1117", plot_bgcolor="#111827",
         font_color="white", height=500,
         title=dict(text=f"{floor_no}층 — {phase}", font=dict(size=14, color="white")),
-        legend=dict(bgcolor="rgba(0,0,0,0.55)", bordercolor="#444",
-                    borderwidth=1, font=dict(size=9)),
+        legend=dict(bgcolor="rgba(20,24,33,0.92)", bordercolor="#666",
+                    borderwidth=1, font=dict(color="white", size=11)),
         margin=dict(l=60, r=20, t=55, b=45),
     )
     return fig
