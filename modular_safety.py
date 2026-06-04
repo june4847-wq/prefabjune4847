@@ -501,11 +501,12 @@ def make_3d_scene(n_floors, n_rows, n_mod, mod_w, mod_l, mod_h, corridor_w,
 
     corners = _rect_corners(total_x, total_y)
 
-    # ── 안전난간 (완료 층 외주부): 상부대+중간대+기둥 ─────────
+    # ── 안전난간 (작업 데크 = 직전 완료층 c-1 외주부): 상부대+중간대+기둥 ──
+    #    하부 층은 상부 모듈 적층으로 벽체에 막혀 임시난간 불필요 → 표시하지 않음
     if show_rail and current_floor >= 2:
         px, py, pz = [], [], []   # 기둥
         tx, ty, tz = [], [], []   # 상부대(1.2)+중간대(0.6)
-        for level in range(1, current_floor):     # 1..c-1 완료층
+        for level in [current_floor - 1]:          # 작업 데크 한 층만
             zb = level * H                          # 슬래브 상단
             for h in (1.2, 0.6):                    # 상부대/중간대
                 for a in range(len(corners) - 1):
@@ -569,7 +570,8 @@ def make_3d_scene(n_floors, n_rows, n_mod, mod_w, mod_l, mod_h, corridor_w,
             aspectmode="data", bgcolor="#0e1117"),
         paper_bgcolor="#0e1117", font_color="white", height=620,
         margin=dict(l=0, r=0, t=30, b=0),
-        legend=dict(bgcolor="rgba(0,0,0,0.55)", font=dict(size=10)),
+        legend=dict(bgcolor="rgba(20,24,33,0.92)", bordercolor="#666",
+                    borderwidth=1, font=dict(color="white", size=12)),
         title=dict(text=f"3D 안전 뷰 — 현재 시공 {current_floor}층 / 전체 {n_floors}층",
                    font=dict(color="white", size=13)),
     )
@@ -678,12 +680,17 @@ with tab_3d:
     inst = max(0, cur_fl) * n_mod_floor if cur_fl else 0
     cc = st.columns(4)
     cc[0].metric("설치 완료/진행 모듈", f"{inst} / {n_total} 유닛")
-    cc[1].metric("완료 층(난간 설치)", f"{max(0, cur_fl-1)} 층")
-    cc[2].metric("위험 단부 층", f"{cur_fl if cur_fl>=1 else '-'}")
-    cc[3].metric("방지망 설치 층", f"{cur_fl-1 if cur_fl>=2 else '-'}")
-    st.info("🔴 **위험 단부** = 현재 시공 층 외주부 (난간 미설치) · "
-            "🟢 **안전난간** = 완료 층 외주부(상부대 1.2m·중간대 0.6m·기둥 1.8m) · "
-            "🔵 **추락방지망** = 작업 층 한 단 아래 외부 3m 내민 (KOSHA C-31)")
+    cc[1].metric("위험 단부 (양중 직후)", f"{cur_fl}층" if cur_fl >= 1 else "-")
+    cc[2].metric("안전난간 (작업 데크)", f"{cur_fl-1}층" if cur_fl >= 2 else "-")
+    cc[3].metric("추락방지망", f"{cur_fl-1}층 하부" if cur_fl >= 2 else "-")
+    st.info(
+        "**안전난간 설치 타이밍** — 모듈러는 위로 모듈이 적층되면 하부 외주부가 "
+        "모듈 벽체로 막히므로, 임시난간은 **작업이 진행되는 최상부에만** 필요하고 위로 따라 올라갑니다.\n\n"
+        "🔴 **위험 단부** = 방금 양중된 최상층(현재 층) 외주부 — 난간 설치 *전* · "
+        "🟢 **안전난간** = 작업 데크(직전 층) 외주부 — 설치 후 즉시(상부대 1.2m·중간대 0.6m·기둥 1.8m) · "
+        "🔵 **추락방지망** = 작업면 한 단 아래 외부 3m 내민 (KOSHA C-31) · "
+        "그 아래 층은 상부 모듈 적층으로 벽체에 막혀 임시난간 불필요"
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
