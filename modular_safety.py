@@ -52,7 +52,13 @@ with st.sidebar:
     else:
         n_rows = 1
         corridor_w = 0.0
-    st.caption("복도형: 룸 모듈을 복도 양옆에 배열 (강의 5.Corridor supports p.43)")
+    orient = st.selectbox(
+        "모듈 방향",
+        ["모듈 길이 ⟂ 복도 (실제 배치, 기본)", "모듈 길이 ∥ 복도 (기존)"],
+    )
+    perp = orient.startswith("모듈 길이 ⟂")
+    st.caption("복도형: 룸 모듈을 복도 양옆에 배열. 실제 중복도형은 모듈 "
+               "긴 축이 복도와 직각 (강의 5.Corridor supports p.43)")
 
     st.divider()
     st.caption(
@@ -579,9 +585,14 @@ def make_3d_scene(n_floors, n_rows, n_mod, mod_w, mod_l, mod_h, corridor_w,
 
 
 # ── PRE-COMPUTE ───────────────────────────────────────────────────────────────
+# 모듈 방향 → 평면상 X(복도 방향)·Y(깊이) 치수 결정
+#   ⟂(기본): 복도 방향 X = 모듈 폭, 깊이 Y = 모듈 길이 (실제 중복도형)
+#   ∥(기존): 복도 방향 X = 모듈 길이, 깊이 Y = 모듈 폭
+ax_len, ax_dep = (mod_w, mod_l) if perp else (mod_l, mod_w)  # ax_len=X, ax_dep=Y
 n_mod_floor = n_rows * n_mod_per_row
 n_total = n_floors * n_mod_floor
-boq, perim = build_boq(n_floors, n_rows, n_mod_per_row, mod_w, mod_l, corridor_w)
+# build_boq/맵 함수는 (…, Y치수, X치수, …) 순서로 받음 (내부 mod_w=Y, mod_l=X)
+boq, perim = build_boq(n_floors, n_rows, n_mod_per_row, ax_dep, ax_len, corridor_w)
 ok_transport, transport_issues, transport_permits = check_transport(
     mod_w, mod_h, mod_l, mod_weight
 )
@@ -627,7 +638,7 @@ with tab_map:
     btype, bmsg = phase_banner[phase_sel]
     getattr(st, btype)(bmsg)
 
-    fig_map = make_safety_map(n_rows, n_mod_per_row, mod_w, mod_l, corridor_w,
+    fig_map = make_safety_map(n_rows, n_mod_per_row, ax_dep, ax_len, corridor_w,
                               phase_sel, floor_sel)
     st.plotly_chart(fig_map, use_container_width=True)
 
@@ -673,7 +684,7 @@ with tab_3d:
         sh_net = t2.toggle("🔵 추락방지망", value=True)
         sh_haz = t3.toggle("🔴 위험 단부", value=True)
 
-    fig3d = make_3d_scene(n_floors, n_rows, n_mod_per_row, mod_w, mod_l, mod_h,
+    fig3d = make_3d_scene(n_floors, n_rows, n_mod_per_row, ax_dep, ax_len, mod_h,
                           corridor_w, cur_fl, sh_rail, sh_net, sh_haz)
     st.plotly_chart(fig3d, use_container_width=True)
 
